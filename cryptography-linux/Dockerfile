@@ -1,6 +1,12 @@
 ARG NODE24_ARCH_RELEASE
 ARG PYCA_RELEASE
-FROM ghcr.io/pyca/static-nodejs-${NODE24_ARCH_RELEASE} AS staticnodejs24
+# Set to "none" where the glibc is recent enough for the Node.js that GitHub
+# Actions injects. The unused stage is never pulled.
+ARG STATIC_NODE=pyca
+FROM ghcr.io/pyca/static-nodejs-${NODE24_ARCH_RELEASE} AS staticnodejs24-pyca
+FROM scratch AS staticnodejs24-none
+WORKDIR /out
+FROM staticnodejs24-${STATIC_NODE} AS staticnodejs24
 FROM quay.io/pypa/${PYCA_RELEASE}
 LABEL org.opencontainers.image.authors="Python Cryptographic Authority"
 WORKDIR /root
