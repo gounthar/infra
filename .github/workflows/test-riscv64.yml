@@ -1,0 +1,68 @@
+---
+name: Test riscv64 images (fork only)
+
+"on":
+  push:
+    branches:
+      - test/riscv64-no-static-node
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.IMAGE.RUNNER }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        IMAGE:
+          - {NAME: "manylinux_2_39_riscv64", CONTEXT: "cryptography-linux", BUILD_ARGS: "STATIC_NODE=none\nPYCA_RELEASE=manylinux_2_39_riscv64", RUNNER: "ubuntu-24.04-riscv"}
+          - {NAME: "ubuntu-rolling-riscv64", CONTEXT: "runners/ubuntu", BUILD_ARGS: "RELEASE=rolling", RUNNER: "ubuntu-24.04-riscv"}
+          - {NAME: "manylinux_2_34_x86_64", CONTEXT: "cryptography-linux", BUILD_ARGS: "PYCA_RELEASE=manylinux_2_34_x86_64", RUNNER: "ubuntu-latest"}
+    name: ${{ matrix.IMAGE.NAME }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
+          version=$(jq -r '.[] | select(.version | startswith("v24")) | .version' staticnode/node-versions.json)
+          echo "NODE24_ARCH_RELEASE=$arch:$version" | tee -a "$GITHUB_ENV"
+          uname -m; nproc; free -h
+      - uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003  # v4.4.0
+        with:
+          cache-binary: false
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ matrix.IMAGE.CONTEXT }}
+          tags: test-image:latest
+          pull: true
+          build-args: |
+            NODE24_ARCH_RELEASE=${{ env.NODE24_ARCH_RELEASE }}
+            ${{ matrix.IMAGE.BUILD_ARGS }}
+          outputs: type=docker
+      - name: Check manylinux image
+        if: matrix.IMAGE.CONTEXT == 'cryptography-linux'
+        run: |
+          docker run --rm test-image:latest bash -exc '
+            uname -m; rustc --version; ls -R /staticnode | head
+            find /opt/pyca/cryptography/openssl -name "libcrypto.a"
+            test -s /opt/pyca/cryptography/openssl/sbom.json'
+          if [ "$(uname -m)" = riscv64 ]; then
+            time docker run --rm test-image:latest bash -exc '
+              /opt/python/cp314-cp314t/bin/python -m venv /v
+              /v/bin/pip install -q -U pip pytest
+              /v/bin/pip download -q --no-binary bcrypt --no-deps bcrypt -d /s
+              /v/bin/pip wheel /s/bcrypt*.tar.gz -w /w
+              auditwheel repair /w/bcrypt*.whl -w /r; ls /r
+              /v/bin/pip install /r/bcrypt*.whl
+              mkdir /t; tar xf /s/bcrypt*.tar.gz -C /t --strip-components=1
+              cd /t/tests && /v/bin/pytest -q'
+          fi
+      - name: Check Rust component manifests
+        if: matrix.IMAGE.CONTEXT == 'runners/ubuntu'
+        run: |
+          docker run --rm --pull=never test-image:latest \
+            rustup component remove cargo llvm-tools-preview rustc rust-std
