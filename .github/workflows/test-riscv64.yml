@@ -18,7 +18,7 @@ jobs:
       matrix:
         IMAGE:
           - {NAME: "manylinux_2_39_riscv64", CONTEXT: "cryptography-linux", BUILD_ARGS: "STATIC_NODE=none\nPYCA_RELEASE=manylinux_2_39_riscv64", RUNNER: "ubuntu-24.04-riscv"}
-          - {NAME: "ubuntu-rolling-riscv64", CONTEXT: "runners/ubuntu", BUILD_ARGS: "RELEASE=rolling", RUNNER: "ubuntu-24.04-riscv"}
+          - {NAME: "ubuntu-noble-riscv64", CONTEXT: "runners/ubuntu", BUILD_ARGS: "RELEASE=noble", RUNNER: "ubuntu-24.04-riscv"}
           - {NAME: "manylinux_2_34_x86_64", CONTEXT: "cryptography-linux", BUILD_ARGS: "PYCA_RELEASE=manylinux_2_34_x86_64", RUNNER: "ubuntu-latest"}
     name: ${{ matrix.IMAGE.NAME }}
     steps:
