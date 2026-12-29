@@ -29,12 +29,12 @@ jobs:
           - {ARCH: "win32", RUNNER: "windows-latest"}
           - {ARCH: "win64", RUNNER: "windows-latest"}
           - {ARCH: "arm64", RUNNER: "windows-11-arm"}
-    name: "Build OpenSSL for ${{ matrix.ARCH.ARCH }} on MSVC 2022"
+    name: "Build OpenSSL for ${{ matrix.ARCH.ARCH }} on MSVC"
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: choco install -y nasm winrar jom
+      - run: choco install -y nasm jom
       - name: Export OpenSSL version
         run: |
           source ./cryptography-linux/openssl-version.sh
@@ -49,7 +49,7 @@ jobs:
               Write-Error 'Hashes do not match' -ErrorAction Stop
           }
         shell: powershell
-      - run: '"C:\Program Files\WinRAR\WinRAR.exe" -INUL x openssl-latest.tar.gz'
+      - run: tar -xzf openssl-latest.tar.gz
         shell: cmd
       - run: windows\openssl\build_openssl.bat ${{ matrix.ARCH.ARCH }}
         shell: cmd
@@ -65,7 +65,7 @@ jobs:
             --output build/sbom.json
         shell: bash
 
-      - uses: actions/upload-artifact@v7.0.1
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: "openssl-${{ matrix.ARCH.ARCH }}"
           path: build\

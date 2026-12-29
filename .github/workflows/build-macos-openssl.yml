@@ -32,7 +32,7 @@ jobs:
             OPENSSLDIR: "/opt/homebrew/etc/openssl@3"
     name: "Build OpenSSL for macOS (${{ matrix.ARCH.NAME }})"
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Download OpenSSL
@@ -57,11 +57,12 @@ jobs:
               --prefix="${BASEDIR}/artifact" \
               --openssldir=${{ matrix.ARCH.OPENSSLDIR }} \
               darwin64-${{ matrix.ARCH.NAME }}-cc \
-              $OPENSSL_BUILD_FLAGS
+              $OPENSSL_BUILD_FLAGS \
+              $MACOS_CFLAGS
           make -j$(sysctl -n hw.logicalcpu)
           make install_sw
         env:
-          CFLAGS: ${{ matrix.ARCH.CFLAGS }}
+          MACOS_CFLAGS: ${{ matrix.ARCH.CFLAGS }}
 
       - name: Generate SBOM
         run: |
@@ -74,7 +75,7 @@ jobs:
             --build-flags "$OPENSSL_BUILD_FLAGS" \
             --output artifact/sbom.json
 
-      - uses: actions/upload-artifact@v7.0.1
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: "openssl-macos-${{ matrix.ARCH.ARTIFACT_NAME }}"
           path: artifact/
@@ -84,14 +85,14 @@ jobs:
     name: "Build OpenSSL for macOS universal2"
     needs: [ build ]
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: openssl-macos-x86-64
           path: x86-64
-      - uses: actions/download-artifact@v8.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: openssl-macos-arm64
           path: arm64
@@ -115,7 +116,7 @@ jobs:
             --build-flags "$OPENSSL_BUILD_FLAGS" \
             --output artifact/sbom.json
 
-      - uses: actions/upload-artifact@v7.0.1
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: "openssl-macos-universal2"
           path: artifact/
